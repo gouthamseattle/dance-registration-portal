@@ -410,8 +410,9 @@ app.get('/api/courses', asyncHandler(async (req, res) => {
     const params = [];
     const conditions = [];
     
-    // Crew season month classes are registered through /season, not the class list (admin still sees them)
-    if (!req.session.adminId) conditions.push('c.season_id IS NULL');
+    // Crew season month classes are registered through /season, never from the student class list
+    // (active_only=true is the student pages; the admin's Classes tab asks without it and still sees them)
+    if (!req.session.adminId || active_only === 'true') conditions.push('c.season_id IS NULL');
 
     // Exclude soft-deleted (hidden) courses
     conditions.push(dbConfig.isProduction ? '(c.is_hidden IS NULL OR c.is_hidden = false)' : '(c.is_hidden IS NULL OR c.is_hidden = 0)');
