@@ -434,6 +434,7 @@ class EmailProfileRegistrationApp {
         }
         
         document.getElementById('courseFilterInfo').textContent = filterText;
+        if (this.crewMode) this.showSeasonBanner();
 
         // Categorize and render courses
         this.renderCategorizedCourses();
@@ -466,6 +467,35 @@ class EmailProfileRegistrationApp {
             You're already registered for <strong>${esc(course.name)}</strong>${paid ? ' and your payment is confirmed.' : '. We\'re checking your payment.'}
             <a class="d-inline-block ms-1" href="/my">See my classes</a></span>`;
         this.scrollToTop();
+    }
+
+    // Crew link: a card at the top for the crew season, which registers on its own page (/season)
+    async showSeasonBanner() {
+        if (document.getElementById('seasonBanner')) return;
+        const st = this.currentStudent || {};
+        if (st.student_type !== 'crew_member' && !st.is_tester) return;
+        let season;
+        try {
+            const r = await fetch('/api/season');
+            if (!r.ok) return;
+            season = await r.json();
+        } catch (_) { return; }
+        if (!season.open) return;
+        const c = season.config;
+        const fees = c.months.map(m => `$${m.fee} ${m.label}`).join(' · ');
+        const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        const box = document.createElement('div');
+        box.id = 'seasonBanner';
+        box.className = 'card mb-4';
+        box.style.cssText = 'border:1.5px solid var(--accent);padding:20px;display:flex;flex-direction:column;gap:8px';
+        box.innerHTML = `
+            <div class="eyebrow" style="color:var(--accent)">Crew season · ${c.dates.length} practices · ${c.events.length} events</div>
+            <h3 style="margin:0;font-size:22px">${esc(c.title)}</h3>
+            <div style="color:var(--muted)">${esc(c.events.map(e => e.name).join(', '))}. Practices start ${esc(c.starts)}. ${esc(fees)}.</div>
+            <a class="btn btn-primary" style="align-self:flex-start;margin-top:6px" href="/season?email=${encodeURIComponent(st.email || this.studentEmail || '')}">Register for the season</a>`;
+        const info = document.getElementById('courseFilterInfo');
+        const anchor = document.getElementById('crewPracticeSection') || (info && info.parentNode);
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(box, anchor);
     }
 
     renderCategorizedCourses() {

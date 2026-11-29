@@ -1812,6 +1812,7 @@ app.post('/api/check-student-profile', asyncHandler(async (req, res) => {
             instagram_handle: student.instagram_handle,
             dance_experience: student.dance_experience,
             student_type: student.student_type,
+            is_tester: isTrue(student.is_tester),
             profile_complete: profileComplete
         },
         requires_profile_completion: requiresCompletion,
