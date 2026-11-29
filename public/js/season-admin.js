@@ -94,6 +94,18 @@
             <tbody>${rows}<tr class="sp-count"><th scope="row">Headcount</th>${counts}<td></td></tr></tbody></table></div>` : '<p class="sp-muted">No registrations yet.</p>'}
         </section>
         <section class="sp-card">
+          <h3 class="sp-h">Exceptions</h3>
+          <div class="sp-muted sp-small">Everyone can miss at most ${c.max_skips} practices. Let a dancer miss more here before they register.</div>
+          ${(D.exceptions || []).length ? `<table class="sp-table sp-pay"><tbody>${D.exceptions.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td>Can miss ${x.max_skips}</td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-light" data-unex="${x.student_id}">Remove</button></td></tr>`).join('')}</tbody></table>` : ''}
+          <div class="sp-line wrap" style="justify-content:flex-start">
+            <label class="visually-hidden" for="spExWho">Dancer</label>
+            <select id="spExWho" class="form-select" style="max-width:260px"><option value="">Choose a crew member…</option>${(D.crew || []).map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
+            <label for="spExN" class="sp-small">Can miss</label>
+            <input id="spExN" type="number" min="0" max="${c.dates.length}" value="${c.max_skips + 1}" class="form-control" style="width:90px">
+            <button type="button" class="btn btn-warning" id="spExAdd">Allow</button>
+          </div>
+        </section>
+        <section class="sp-card">
           <h3 class="sp-h">Payments</h3>
           ${people.length ? `<div class="sp-scroll"><table class="sp-table sp-pay"><thead><tr><th>Dancer</th><th>Plan</th>${months.map((m) => `<th>${esc(m.label)} · ${money(m.fee)}</th>`).join('')}<th></th></tr></thead><tbody>${pay}</tbody></table></div>` : '<p class="sp-muted">No payments yet.</p>'}
           <div class="sp-muted sp-small">To cancel a registration, use Registrations (or the lite admin) as for any class.</div>
@@ -110,6 +122,15 @@
       root.querySelector('#spAnnounce').onclick = announce;
       if (root.querySelector('#spRemind')) root.querySelector('#spRemind').onclick = remind;
       root.querySelector('#spDates').onclick = editDates;
+      const setEx = async (student_id, max_skips) => {
+        try { await api('PUT', '/api/admin/season/exceptions', { student_id, max_skips }); load(); } catch (e) { alert(e.message); }
+      };
+      root.querySelector('#spExAdd').onclick = () => {
+        const who = Number(root.querySelector('#spExWho').value);
+        if (!who) return alert('Choose a crew member.');
+        setEx(who, Number(root.querySelector('#spExN').value));
+      };
+      root.querySelectorAll('[data-unex]').forEach((b) => b.onclick = () => setEx(Number(b.dataset.unex), null));
     }
 
     function editDancer(s) {
