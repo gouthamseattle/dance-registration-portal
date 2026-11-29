@@ -1409,5 +1409,6 @@ test('crew season: register with events and skipped days, pay monthly or full, p
     assert.equal(ann.status, 200);
     assert.ok(ann.body.recipients.some(r => r.email === a.email));
     assert.ok(ann.body.html.includes('Event Schedule'));
+    assert.ok(ann.body.html.includes('Dreamers Dance Crew 2.0'));
     assert.equal((await api('POST', '/api/admin/season/announcement', { student_ids: [] }, { admin: true })).status, 400);
 });

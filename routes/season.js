@@ -50,10 +50,10 @@ const DEFAULT_CONFIG = {
     ],
     // For the announcement email
     practice_summary: [
-        { when: 'Tuesdays & Fridays', time: 'from 6:30pm', venue: TPS },
-        { when: 'Some Sundays', time: '11am – 1pm', venue: WHIM }
+        { when: 'Tuesdays & Fridays', time: 'from 6:30 PM', venue: TPS },
+        { when: 'Some Sundays', time: '11 AM – 1 PM', venue: WHIM }
     ],
-    mandatory_summary: ['Feb 16 – 20, the week of No Flex Zone', 'Feb 23 – 26, if you dance World of Dance']
+    mandatory_summary: ['Feb 16 – 20, the week of No Flex Zone', "Feb 23 – 26, if you're performing at World of Dance"]
 };
 
 module.exports = function mountSeason(app, deps) {
@@ -151,6 +151,12 @@ module.exports = function mountSeason(app, deps) {
             season = await loadSeason(SLUG);
         }
         let changed = false;
+        // Email wording lives in the code: keep the saved copy in step with it
+        if (season.slug === SLUG) {
+            for (const k of ['practice_summary', 'mandatory_summary']) {
+                if (JSON.stringify(season.config[k]) !== JSON.stringify(DEFAULT_CONFIG[k])) { season.config[k] = DEFAULT_CONFIG[k]; changed = true; }
+            }
+        }
         for (const m of season.config.months) changed = (await ensureMonthCourse(season, m)) || changed;
         if (changed) await saveConfig(season);
         return season;
@@ -178,25 +184,26 @@ ${inner}
 <div style="margin-top:8px;font-size:13px;color:#1a1a1a;">${esc(v.name || '')}<br><span style="color:#555555;">${esc(v.address || '').replace(', Seattle', '<br>Seattle')}</span></div></div></td>`;
         }).join('');
         const fees = c.months.map(m => `<b>${money(m.fee)}</b> ${esc(m.label)}`).join(' · ');
+        const action = `Please register using the button below. Confirm which events you can perform at, and pick the practice days you'll attend. You can miss at most ${c.max_skips} practices. If you'll miss more, reach out to me before registering.`;
         const inner = `
 <tr><td style="padding:30px 32px 28px;text-align:center;background:#0b0b0d;">
-  <div style="font-family:Impact,'Arial Black',sans-serif;color:#ffd60a;font-size:28px;text-transform:uppercase;letter-spacing:.5px;">GouMo</div>
-  <div style="font-family:Impact,'Arial Black',sans-serif;font-size:30px;line-height:1.15;margin:18px 0 6px;text-transform:uppercase;color:#ffffff;">Three stages. One crew.</div>
-  <div style="color:#d4d4d8;font-size:14px;">${esc(c.title)} · practices start ${esc(c.starts)}</div>
+  <div style="font-family:Impact,'Arial Black',sans-serif;color:#ffd60a;font-size:26px;text-transform:uppercase;letter-spacing:.5px;">Dreamers Dance Crew 2.0</div>
+  <div style="font-family:Impact,'Arial Black',sans-serif;font-size:30px;line-height:1.15;margin:16px 0 6px;text-transform:uppercase;color:#ffffff;">${esc(c.title)}</div>
+  <div style="color:#d4d4d8;font-size:14px;">Practices start ${esc(c.starts)}</div>
 </td></tr>
-${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p><p style="margin:0;">We're heading into a big season and we'd love to have you with us. Here's everything in one short read.</p>`, '26px 32px 24px')}
+${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p><p style="margin:0;">Our first competition season as Dreamers 2.0 is here, and I'm excited to get started with you!</p>`, '26px 32px 24px')}
 ${ROW(`${H2('Event Schedule')}<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:15px;">${events}</table>`)}
-${ROW(`${H2('Where we practice')}<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${venues}</tr></table>
-<p style="margin:10px 0 0;color:#555555;font-size:13px;">Pick the exact days and confirm your availability for those days. Remember, you cannot skip more than ${c.max_skips} practice sessions. If you have an emergency and have to miss one, reach out to Goutham.</p>`)}
+${ROW(`${H2('Where we practice')}<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${venues}</tr></table>`)}
 ${ROW(`<div style="background:#fff4c2;border-radius:12px;padding:16px;"><div style="font-weight:bold;color:#6b5300;margin-bottom:6px;">Mandatory days</div>${c.mandatory_summary.map(t => `<div style="font-size:14px;color:#1a1a1a;">${esc(t)}</div>`).join('')}</div>`)}
-${ROW(`${H2('Season fee')}<div>${fees}, however many practices you join. Pay it all at once or month by month.</div>
+${ROW(`${H2('Season fee')}<div>${fees}, however many practices you attend. You can pay it all at once or month by month.</div>
 <div style="color:#555555;font-size:13px;margin-top:6px;">Competition registration fees (if any) and payment for costumes will be announced in January. No refunds.</div>`)}
-${ROW(`<a href="${esc(link)}" style="display:block;text-align:center;background:#ffd60a;color:#0b0b0d;text-decoration:none;font-weight:bold;font-size:16px;border-radius:12px;padding:16px;">Join the season</a>`)}
-${ROW('<p style="margin:0;">See you on the floor,<br>Goutham &amp; Monica</p>', '0 32px 32px')}`;
-        const subject = `You're invited: ${c.title}`;
+${ROW(`<div><b>Action Required:</b> ${esc(action)}</div>`)}
+${ROW(`<a href="${esc(link)}" style="display:block;text-align:center;background:#ffd60a;color:#0b0b0d;text-decoration:none;font-weight:bold;font-size:16px;border-radius:12px;padding:16px;">Register for the season</a>`)}
+${ROW("<p style=\"margin:0;\">I'm excited for this season together!<br>Goutham &amp; Monica</p>", '0 32px 32px')}`;
+        const subject = `Dreamers 2.0: ${c.title} registration`;
         const text = `Hi ${name || 'there'},
 
-We're heading into a big season and we'd love to have you with us.
+Our first competition season as Dreamers 2.0 is here, and I'm excited to get started with you!
 
 EVENT SCHEDULE
 ${c.events.map(e => `- ${e.name}: ${dayLabel(e.date)}`).join('\n')}
@@ -204,18 +211,18 @@ ${c.events.map(e => `- ${e.name}: ${dayLabel(e.date)}`).join('\n')}
 WHERE WE PRACTICE
 ${c.practice_summary.map(p => `- ${p.when}, ${p.time}: ${c.venues[p.venue].name}, ${c.venues[p.venue].address}`).join('\n')}
 
-Pick the exact days and confirm your availability for those days. Remember, you cannot skip more than ${c.max_skips} practice sessions. If you have an emergency and have to miss one, reach out to Goutham.
-
 MANDATORY DAYS
 ${c.mandatory_summary.map(t => `- ${t}`).join('\n')}
 
 SEASON FEE
-${c.months.map(m => `${money(m.fee)} ${m.label}`).join(', ')}, however many practices you join. Pay it all at once or month by month.
+${c.months.map(m => `${money(m.fee)} ${m.label}`).join(', ')}, however many practices you attend. You can pay it all at once or month by month.
 Competition registration fees (if any) and payment for costumes will be announced in January. No refunds.
 
-Join the season: ${link}
+ACTION REQUIRED: ${action}
 
-See you on the floor,
+Register for the season: ${link}
+
+I'm excited for this season together!
 Goutham & Monica`;
         return { subject, html: shell(subject, inner), text };
     }
@@ -223,7 +230,7 @@ Goutham & Monica`;
     function simpleEmail(subject, name, paras, button) {
         const body = paras.map(p => `<p style="margin:0 0 14px;">${p}</p>`).join('');
         const btn = button ? `<a href="${esc(button.url)}" style="display:block;text-align:center;background:#ffd60a;color:#0b0b0d;text-decoration:none;font-weight:bold;font-size:16px;border-radius:12px;padding:15px;margin-top:8px;">${esc(button.label)}</a>` : '';
-        const inner = `<tr><td style="padding:22px 32px;text-align:center;background:#0b0b0d;font-family:Impact,'Arial Black',sans-serif;color:#ffd60a;font-size:26px;text-transform:uppercase;">GouMo</td></tr>
+        const inner = `<tr><td style="padding:22px 32px;text-align:center;background:#0b0b0d;font-family:Impact,'Arial Black',sans-serif;color:#ffd60a;font-size:26px;text-transform:uppercase;">Dreamers Dance Crew</td></tr>
 ${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p>${body}${btn}<p style="margin:18px 0 0;">Goutham &amp; Monica</p>`, '24px 32px 30px')}`;
         const strip = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
         const text = `Hi ${name || 'there'},\n\n${paras.map(strip).join('\n\n')}${button ? `\n\n${button.label}: ${button.url}` : ''}\n\nGoutham & Monica`;
