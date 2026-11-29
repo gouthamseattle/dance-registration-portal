@@ -105,11 +105,23 @@
     if (chosen >= need) return { ok: true, text: `${chosen} of ${all} practices picked ✓${chosen < all ? ` (missing ${all - chosen})` : ''}` };
     return { ok: false, text: `${chosen} of ${all} picked · pick at least ${need} (you can miss at most ${max})` };
   }
+  // In-page pop-up (browser pop-ups can be blocked). Button takes them back to the section to fix.
+  function notice(title, text, sectionId) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ss-modal';
+    wrap.innerHTML = `<div class="ss-card" role="alertdialog" aria-modal="true" aria-labelledby="nt" aria-describedby="nd">
+      <h2 id="nt">${esc(title)}</h2><p id="nd" style="margin:0">${esc(text)}</p>
+      <button class="btn btn-primary btn-block" type="button">OK, take me there</button></div>`;
+    document.body.appendChild(wrap);
+    const close = () => { wrap.remove(); const el = $(sectionId); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    wrap.querySelector('button').onclick = close;
+    wrap.onclick = (e) => { if (e.target === wrap) close(); };
+    wrap.querySelector('button').focus();
+  }
   function formScreen() {
     const c = cfg();
     const sk = pickText();
     const answered = c.events.every((e) => e.required || typeof st.events[e.key] === 'boolean');
-    const ready = answered && sk.ok;
     const later = c.months.slice(1).map((m) => `${money(m.fee)} in ${m.label}`).join(', ');
     screen().innerHTML = `
       <div class="ss-card"><p style="margin:0">Hi ${esc(st.name || 'there')}! Three quick steps and you're in.</p></div>
@@ -141,8 +153,8 @@
         <b id="cfq">Did you send ${money(dueNow())} on Venmo to @${esc(S.venmo_username)}?</b>
         <button class="btn btn-primary btn-block" id="yesPaid" type="button" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Saving…' : "Yes, I've paid"}</button>
         <button class="btn btn-outline btn-block" id="notYet" type="button">Not yet</button>
-      </div>` : `<button class="btn btn-primary btn-block" id="submitBtn" type="button" ${ready ? '' : 'disabled'}>I've sent the payment · Submit</button>`}
-      <div class="muted small center">${!answered ? 'Answer Yes or No for each event first.' : !sk.ok ? `Pick at least ${cfg().dates.filter(inSeason).length - c.max_skips} practice days first.` : 'After you submit, only GouMo can change your days or events.'}</div>`;
+      </div>` : `<button class="btn btn-primary btn-block" id="submitBtn" type="button">I've sent the payment · Submit</button>`}
+      <div class="muted small center">After you submit, only GouMo can change your days or events.</div>`;
 
     screen().querySelectorAll('[data-ev]').forEach((b) => b.onclick = () => {
       st.events[b.dataset.ev] = b.dataset.v === '1';
@@ -159,7 +171,18 @@
     });
     $('pickAll').onclick = () => { st.picked = optional(); rerender(); };
     screen().querySelectorAll('[data-plan]').forEach((b) => b.onclick = () => { st.plan = b.dataset.plan; rerender(); });
-    if ($('submitBtn')) $('submitBtn').onclick = () => { st.confirming = true; rerender(); $('yesPaid').focus(); };
+    if ($('submitBtn')) $('submitBtn').onclick = () => {
+      if (!answered) {
+        const left = c.events.filter((e) => !e.required && typeof st.events[e.key] !== 'boolean').map((e) => e.name).join(' and ');
+        return notice('One more answer', `Please answer Yes or No for ${left}.`, 'h1e');
+      }
+      if (!sk.ok) {
+        const all = cfg().dates.filter(inSeason).length, out = skippedNow().length;
+        return notice(`You can miss only ${c.max_skips} practices`,
+          `You've left out ${out} of ${all} practices. Tap the days you'll be there (or "Pick all days") so you miss ${c.max_skips} at most. Emergency? Reach out to Goutham.`, 'h2e');
+      }
+      st.confirming = true; rerender(); $('yesPaid').focus();
+    };
     if ($('yesPaid')) { $('yesPaid').onclick = submit; $('notYet').onclick = () => { st.confirming = false; rerender(); }; }
   }
   // Re-draw but keep the scroll position (and the tapped day's info line)
