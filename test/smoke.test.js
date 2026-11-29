@@ -1315,3 +1315,88 @@ test('removed features are gone', async () => {
         assert.equal(res.status, 404, `${method} ${url} should no longer exist`);
     }
 });
+
+test('crew season: register with events and skipped days, pay monthly or full, planner, dates', async () => {
+    const pub = await api('GET', '/api/season');
+    assert.equal(pub.status, 200, JSON.stringify(pub.body));
+    const cfg = pub.body.config;
+    assert.equal(cfg.dates.length, 22);
+    assert.deepEqual(cfg.months.map(m => m.fee), [200, 250]);
+    assert.equal(pub.body.open, true);
+
+    const mk = async (tag, crew) => {
+        const email = `season-${tag}-${unique}@example.com`;
+        assert.equal((await api('POST', '/api/create-student-profile', { email, first_name: `Season${tag}`, last_name: 'Dancer' })).status, 200);
+        const id = (await api('POST', '/api/my/profile', { email })).body.student.id;
+        if (crew) assert.equal((await api('PUT', `/api/admin/students/${id}/classify`, { student_type: 'crew_member' }, { admin: true })).status, 200);
+        return { email, id };
+    };
+    const outsider = await mk('out', false);
+    const a = await mk('a', true);
+    const b = await mk('b', true);
+    assert.equal((await api('POST', '/api/season/check', { email: outsider.email })).body.status, 'not_crew');
+    assert.equal((await api('POST', '/api/season/check', { email: a.email })).body.status, 'ok');
+
+    const free = cfg.dates.filter(x => !x.mandatory).map(x => x.date);
+    const must = cfg.dates.find(x => x.mandatory === 'nfz').date;
+    const sign = (who, body) => api('POST', '/api/season/signup', { email: who.email, events: { nfz: true, wod: false, nddl: true }, skipped: [], plan: 'monthly', ...body });
+    assert.equal((await sign(a, { events: { nfz: false } })).status, 400, 'No Flex Zone is required');
+    assert.equal((await sign(a, { skipped: free.slice(0, 3) })).status, 400, 'at most 2 skips');
+    assert.equal((await sign(a, { skipped: [must] })).status, 400, "mandatory days can't be skipped");
+    assert.equal((await sign(outsider, {})).status, 403, 'crew members only');
+    const ok = await sign(a, { skipped: [free[0]] });
+    assert.equal(ok.status, 200, JSON.stringify(ok.body));
+    assert.equal(ok.body.amount_due, 200);
+    assert.equal((await sign(a, {})).status, 409, 'only once');
+    assert.equal((await api('POST', '/api/season/check', { email: a.email })).body.status, 'registered');
+    const full = await sign(b, { events: { nfz: true, wod: true }, plan: 'full' });
+    assert.equal(full.body.amount_due, 450);
+
+    // Month classes are hidden from the class list and can't be registered directly
+    assert.equal((await api('GET', '/api/admin/season')).status, 401);
+    let P = (await api('GET', '/api/admin/season', null, { admin: true })).body;
+    const janId = P.config.months[0].course_id;
+    const list = (await api('GET', '/api/courses?active_only=true&include_crew=true')).body;
+    assert.ok(!list.some(c => Number(c.id) === Number(janId)), 'season classes not in the public list');
+    assert.equal((await api('POST', '/api/register', { email: a.email, first_name: 'X', course_id: janId, payment_amount: 30 })).status, 400);
+
+    let sa = P.signups.find(s => s.student_id === a.id);
+    let sb = P.signups.find(s => s.student_id === b.id);
+    assert.equal(sa.attending.length, 22 - 3 - 1, 'no WoD days, one skip');
+    assert.equal(sb.attending.length, 22);
+    assert.equal(P.reminder_count, 1);
+    assert.equal(sa.payments['2027-01'].amount, 200);
+    assert.equal(sa.payments['2027-02'].amount, 250);
+
+    // Monthly: Mark January paid, February stays pending. Full: one Mark paid confirms both months.
+    assert.equal((await api('PUT', `/api/admin/registrations/${sa.payments['2027-01'].registration_id}/confirm-payment`, {}, { admin: true })).status, 200);
+    assert.equal((await api('PUT', `/api/admin/registrations/${sb.payments['2027-01'].registration_id}/confirm-payment`, {}, { admin: true })).status, 200);
+    P = (await api('GET', '/api/admin/season', null, { admin: true })).body;
+    sa = P.signups.find(s => s.student_id === a.id);
+    sb = P.signups.find(s => s.student_id === b.id);
+    assert.equal(sa.payments['2027-01'].status, 'completed');
+    assert.equal(sa.payments['2027-02'].status, 'pending');
+    assert.equal(sb.payments['2027-02'].status, 'completed');
+
+    // Owner edits: WoD Yes adds its days; a new date is added for everyone; dates can't be removed
+    assert.equal((await api('PUT', `/api/admin/season/signups/${sa.id}`, { events: { wod: true }, skipped: [] }, { admin: true })).status, 200);
+    const dates = P.config.dates.concat([{ date: '2027-02-14', time: '11am–1pm', venue: 'whim', mandatory: null }]);
+    assert.equal((await api('PUT', '/api/admin/season/dates', { dates }, { admin: true })).status, 200);
+    assert.equal((await api('PUT', '/api/admin/season/dates', { dates: dates.slice(1) }, { admin: true })).status, 400);
+    assert.equal((await api('PUT', '/api/admin/season/dates', { dates: dates.concat([{ date: '2027-04-01' }]) }, { admin: true })).status, 400);
+    P = (await api('GET', '/api/admin/season', null, { admin: true })).body;
+    sa = P.signups.find(s => s.student_id === a.id);
+    assert.equal(sa.attending.length, 23);
+    const regs = (await api('GET', '/api/registrations', null, { admin: true })).body;
+    const feb = regs.find(r => Number(r.id) === Number(sa.payments['2027-02'].registration_id));
+    assert.ok(JSON.parse(feb.selected_dates).includes('2027-02-14'), 'registration dates follow the season');
+
+    const csv = await api('GET', '/api/admin/season/export', null, { admin: true });
+    assert.equal(csv.status, 200);
+    assert.ok(String(csv.body).includes(a.email));
+    const ann = await api('GET', '/api/admin/season/announcement', null, { admin: true });
+    assert.equal(ann.status, 200);
+    assert.ok(ann.body.recipients.some(r => r.email === a.email));
+    assert.ok(ann.body.html.includes('Event Schedule'));
+    assert.equal((await api('POST', '/api/admin/season/announcement', { student_ids: [] }, { admin: true })).status, 400);
+});

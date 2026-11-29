@@ -76,6 +76,7 @@ async function ensureSchema(dbConfig) {
         await ensureSessionTable(dbConfig);
         await ensureTeamTable(dbConfig);
         await ensureAttendanceTables(dbConfig);
+        await ensureSeasonTables(dbConfig);
 
         // Ensure student profile and access control columns exist
         await ensureStudentProfileColumns(dbConfig);
@@ -336,6 +337,51 @@ async function ensureAttendanceTables(dbConfig) {
 }
 
 // Admin sign-in sessions (see DbSessionStore in server.js)
+/**
+ * Crew seasons (Nov 2026): one registration for a whole crew practice season.
+ * crew_seasons.config (JSON): events, practice dates (time, venue, mandatory_for),
+ * venues, months (fee + the course that holds that month's dates), max_skips.
+ * season_signups: one per dancer (event answers, skipped dates, plan 'full' | 'monthly').
+ * Each month is a normal crew_practice course (courses.season_id), and each signup
+ * has one registration per month (registrations.season_signup_id), so payments,
+ * the lite admin, attendance and My classes work as for any other class.
+ */
+async function ensureSeasonTables(dbConfig) {
+    try {
+        const pk = dbConfig.isProduction ? 'SERIAL PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
+        await dbConfig.run(`CREATE TABLE IF NOT EXISTS crew_seasons (
+            id ${pk},
+            slug VARCHAR(50) NOT NULL UNIQUE,
+            name VARCHAR(255) NOT NULL,
+            config TEXT NOT NULL,
+            announcement_sent_at TIMESTAMP,
+            announcement_count INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`);
+        await dbConfig.run(`CREATE TABLE IF NOT EXISTS season_signups (
+            id ${pk},
+            season_id INTEGER NOT NULL,
+            student_id INTEGER NOT NULL,
+            events TEXT,
+            skipped TEXT,
+            plan VARCHAR(10) NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (season_id, student_id)
+        )`);
+        if (dbConfig.isProduction) {
+            await dbConfig.run('ALTER TABLE courses ADD COLUMN IF NOT EXISTS season_id INTEGER');
+            await dbConfig.run('ALTER TABLE registrations ADD COLUMN IF NOT EXISTS season_signup_id INTEGER');
+        } else {
+            await dbConfig.run('ALTER TABLE courses ADD COLUMN season_id INTEGER').catch(() => {});
+            await dbConfig.run('ALTER TABLE registrations ADD COLUMN season_signup_id INTEGER').catch(() => {});
+        }
+        console.log('✅ Ensured crew season tables exist');
+    } catch (e) {
+        console.log('ℹ️ crew season table check skipped:', e.message || e);
+    }
+}
+
 async function ensureSessionTable(dbConfig) {
     try {
         await dbConfig.run(`CREATE TABLE IF NOT EXISTS app_sessions (

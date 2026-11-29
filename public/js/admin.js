@@ -252,6 +252,10 @@ class AdminDashboard {
                 if (!this.attendance) this.attendance = window.GouMoAttendance.mount(document.getElementById('attendanceRoot'), { helper: false });
                 else this.attendance.refresh();
                 break;
+            case 'season':
+                if (!this.season) this.season = window.GouMoSeason.mount(document.getElementById('seasonRoot'));
+                else this.season.refresh();
+                break;
             case 'settings':
                 this.loadSettings();
                 break;
