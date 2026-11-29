@@ -189,6 +189,27 @@ PR as any change that adds a decision, a link or a to-do.
 - The invite email uses the black/yellow GouMo look; student emails are still the older
   pink design (possible later update).
 
+## Crew Season 2027 (Nov 2026)
+
+- Mockup (approved): https://claude.ai/artifact/NX59eSJ9GzfKktWer14Tx3 (registration page, announcement email, Season Planner).
+- Registration link: `/season` (sent in the announcement email). Events: No Flex Zone Feb 20 (required: can't submit
+  without it), World of Dance Feb 28, NDDL Regional Mar 6 (Yes/No only, no Maybe). 22 practices Jan 5 – Feb 26.
+- Dancers start "in" for every practice and tap at most 2 days they can't make (emergencies: reach out to Goutham).
+  Mandatory: Feb 16, 18, 19, 20 for everyone; Feb 23, 25, 26 only for World of Dance dancers (times TBA).
+  Sundays at Whim W'Him are optional. NDDL practice days come later (Admin → Crew Season → Edit practice dates;
+  a new month, e.g. March, needs a code change).
+- Venues: Theatre Puget Sound (Armory, 305 Harrison St, Seattle 98109): Tue/Thu 6:30–9:30pm, Fri 6:30–10:30pm.
+  Whim W'Him (1716 2nd Ave N, Seattle 98109): Sundays 11am–1pm, Fri Feb 19 7–9pm.
+- Fee: $200 January, $250 February (more sessions), however many practices. Pay $450 upfront or monthly. No partial
+  seasons. Competition registration fees (if any) and costumes are announced in January. No refunds.
+- Venmo flow as for classes ("I've sent the payment", the owner verifies, confirmation email). Helpers can Mark paid in the
+  lite admin. February reminder is a button (reminder only), not automatic, because scheduled jobs are less reliable on
+  the free plan.
+- After submitting, only the owner can change a dancer's days or events (Season Planner → tap the name).
+- Announcement email text is fixed in `routes/season.js` (ask Claude to change wording). The owner previews it, sends a
+  test, then sends to the ticked crew members (each gets their own email); sending again asks first.
+- The commitment checkbox from the first mockup was dropped by the owner.
+
 ## How we work
 
 - The owner is a data engineer, not a front-end developer: explain web things simply,

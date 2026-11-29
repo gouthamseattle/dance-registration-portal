@@ -189,3 +189,47 @@ button.stat:hover { border-color: var(--muted); }
 .miss-cell { color: #FF8A8A; font-weight: 600; }
 .pct-bar { display: inline-block; vertical-align: middle; width: 44px; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-right: 6px; }
 .pct-bar span { display: block; height: 100%; background: var(--accent); }
+
+/* Crew Season planner (season-admin.js) */
+#seasonRoot { display: flex; flex-direction: column; gap: 16px; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sp-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.sp-grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.sp-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.sp-line.wrap { flex-wrap: wrap; }
+.sp-big { font-family: var(--font-display); font-size: 32px; color: var(--accent); line-height: 1; }
+.sp-muted { color: var(--muted); }
+.sp-small { font-size: 13px; }
+.sp-h { font-size: 18px; margin: 0; }
+.sp-tag { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; color: var(--muted); }
+.sp-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-pill { min-height: 40px; padding: 0 14px; border-radius: 999px; font: 13px var(--font-body); cursor: pointer; background: transparent; color: var(--text); border: 1px solid var(--line); }
+.sp-pill.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+.sp-scroll { overflow-x: auto; }
+.sp-table { border-collapse: collapse; font-size: 12px; white-space: nowrap; }
+.sp-table th, .sp-table td { padding: 7px 5px; text-align: center; border-top: 1px solid var(--line-soft); }
+.sp-table thead th { color: var(--muted); font-weight: 500; line-height: 1.3; border-top: 0; min-width: 34px; }
+.sp-table thead th.must { color: var(--accent); }
+.sp-table tbody th { text-align: left; position: sticky; left: 0; background: var(--surface); padding-right: 12px; }
+.sp-table td.must { background: #1F1B0C; }
+.sp-table td.yes { color: var(--accent); font-weight: 700; }
+.sp-table td:not(.yes) { color: #4A4A55; }
+.sp-count th, .sp-count td { border-top: 2px solid var(--line) !important; font-weight: 700; color: var(--text) !important; }
+.sp-count td.low { background: #4A2A1E; color: #FFB49A !important; border-radius: 6px; }
+.sp-name { background: none; border: 0; color: var(--text); font: 600 13px var(--font-body); padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); }
+.sp-pay { width: 100%; min-width: 620px; font-size: 13px; }
+.sp-pay th, .sp-pay td { text-align: left; padding: 10px 8px; color: var(--text) !important; }
+.sp-status { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.sp-status.paid { background: #12392C; color: #7FF0C4; }
+.sp-status.due { background: #3A3010; color: #FFE27A; }
+.sp-status.off { background: var(--surface-2); color: var(--muted); }
+.sp-dialog { background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; width: min(520px, 94vw); max-height: 90vh; }
+.sp-dialog.wide { width: min(760px, 96vw); }
+.sp-dialog::backdrop { background: rgba(0, 0, 0, .7); }
+.sp-form { display: flex; flex-direction: column; gap: 12px; }
+.sp-check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 32px; }
+.sp-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 2px 12px; max-height: 260px; overflow-y: auto; }
+.sp-preview { width: 100%; height: 380px; border: 1px solid var(--line); border-radius: var(--radius); background: #f2f2f0; }
+.sp-warn { background: #3A3010; color: #FFE27A; border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; }
+.sp-dates td { text-align: left; }
+.sp-table td.tot { color: var(--muted); }

@@ -410,6 +410,9 @@ app.get('/api/courses', asyncHandler(async (req, res) => {
     const params = [];
     const conditions = [];
     
+    // Crew season month classes are registered through /season, not the class list (admin still sees them)
+    if (!req.session.adminId) conditions.push('c.season_id IS NULL');
+
     // Exclude soft-deleted (hidden) courses
     conditions.push(dbConfig.isProduction ? '(c.is_hidden IS NULL OR c.is_hidden = false)' : '(c.is_hidden IS NULL OR c.is_hidden = 0)');
 
@@ -3381,6 +3384,7 @@ app.delete('/api/admin/students/:id/test-data', requireAuth, asyncHandler(async 
     const regs = await dbConfig.get('SELECT COUNT(*) AS n FROM registrations WHERE student_id = $1', [student.id]);
     await dbConfig.run('DELETE FROM registrations WHERE student_id = $1', [student.id]);
     await dbConfig.run('DELETE FROM waitlist WHERE student_id = $1', [student.id]);
+    await dbConfig.run('DELETE FROM season_signups WHERE student_id = $1', [student.id]);
     res.json({ success: true, removed: Number(regs?.n) || 0 });
 }));
 
@@ -4232,6 +4236,12 @@ app.post('/api/register', asyncHandler(async (req, res) => {
         effectiveLastName = parts.join(' ') || '';
     }
     
+    // Crew season classes only take registrations through /season
+    if (course_id) {
+        const seasonCourse = await dbConfig.get('SELECT season_id FROM courses WHERE id = $1', [course_id]);
+        if (seasonCourse && seasonCourse.season_id) return res.status(400).json({ error: 'Register for the crew season at /season' });
+    }
+
     // Free class = every price saved on the class is $0 (checked here, never trusted from the phone)
     const courseFree = course_id ? await isFreeCourse(course_id) : false;
     if (courseFree) payment_amount = 0;
@@ -5345,6 +5355,11 @@ app.get('/api/dashboard/stats', requireAuth, asyncHandler(async (req, res) => {
     });
 }));
 
+// Crew season registration (/season, Season Planner in admin): routes/season.js
+const crewSeason = require('./routes/season')(app, {
+    dbConfig, requireAuth, asyncHandler, siteUrl, isTrue,
+    mailer: require('./utils/mailer')
+});
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -5363,6 +5378,8 @@ async function startServer() {
     
     // Stamp a "closed on" date on classes that are closed but have none yet (lite admin's 7-day rule)
     try { await syncClosedAt(); } catch (e) { console.warn('⚠️ closed-date sync failed:', e.message); }
+    // Crew season 2027 and its month classes (created once)
+    try { await crewSeason.ensureSeason(); } catch (e) { console.warn('⚠️ crew season setup failed:', e.message); }
 
     // Warmup: run a simple query to ensure Pool connections are hot
     if (dbConfig.isProduction) {

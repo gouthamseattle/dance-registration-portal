@@ -402,8 +402,16 @@ async function sendAdminInviteEmail(to, { url } = {}) {
   console.log('✅ Admin invite email sent to:', to);
 }
 
+// Any other email (crew season announcement, reminders): caller builds the html and text
+async function sendCustomEmail(to, { subject, html, text } = {}) {
+  ensureConfigured();
+  await deliver({ from: getFromAddress(), to, subject, html, text, replyTo: getReplyTo() });
+}
+
 module.exports = {
   getTransporter,
+  sendCustomEmail,
+  escapeHtml,
   sendAdminInviteEmail,
   sendRegistrationConfirmationEmail,
   sendRegistrationCancellationEmail,

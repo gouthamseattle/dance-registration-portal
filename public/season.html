@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crew Season · GouMo Dance Chronicles</title>
+  <meta name="theme-color" content="#0B0B0D">
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="Crew Season 2027 · Dreamers Dance Crew">
+  <meta property="og:description" content="Confirm your events and practice days for the crew season.">
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="/css/site.css?v=5" rel="stylesheet">
+  <style>
+    .ss { max-width: 560px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 18px; }
+    .ss-head { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 8px; }
+    .ss-head img { width: 120px; height: auto; }
+    .ss-kick { font-size: 11px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+    .ss h1 { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: 38px; line-height: 1; margin: 10px 0 0; }
+    .ss h2 { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; font-size: 22px; margin: 0; letter-spacing: .3px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .ss-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .input { min-height: 48px; padding: 0 14px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; width: 100%; box-sizing: border-box; }
+    .ev { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+    .ev:first-of-type { border-top: 0; padding-top: 0; }
+    .ev b { display: block; }
+    .yn { display: flex; gap: 6px; flex: none; }
+    .yn button, .req { min-width: 58px; min-height: 44px; border-radius: 999px; font: 600 13px var(--font-body); cursor: pointer; background: transparent; color: var(--text); border: 1px solid var(--line); padding: 0 14px; }
+    .yn button.on, .req { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .req { cursor: default; display: inline-flex; align-items: center; }
+    .skipbox { font-size: 13px; border-radius: var(--radius-sm); padding: 9px 12px; background: var(--surface-2); color: var(--muted); }
+    .skipbox.full { background: #3A3010; color: #FFE27A; }
+    .mon { font-size: 12px; letter-spacing: 1.5px; color: var(--accent); margin-top: 6px; text-transform: uppercase; font-weight: 700; }
+    .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .cal .dow { text-align: center; font-size: 11px; color: var(--faint); }
+    .cal button { min-height: 46px; border-radius: var(--radius-sm); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 14px var(--font-body); padding: 0; }
+    .cal .none { background: none; border: 0; color: #4A4A55; font-weight: 400; font-size: 13px; }
+    .cal .prac { background: #26262D; color: var(--text); border: 1px solid #45454F; cursor: pointer; }
+    .cal .must { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); cursor: default; }
+    .cal .skip { background: #4A2A1E; color: #FFB49A; border: 1px dashed #FFB49A; text-decoration: line-through; cursor: pointer; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-sizing: border-box; }
+    .dot.ring { background: none; border: 1.5px solid currentColor; }
+    .dot.no { visibility: hidden; }
+    .key { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line-soft); padding-top: 10px; }
+    .key-row { display: flex; flex-wrap: wrap; gap: 14px; }
+    .key span { display: inline-flex; align-items: center; gap: 6px; }
+    .sw { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+    .plan { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; padding: 14px; border-radius: var(--radius); color: var(--text); font: 14px var(--font-body); cursor: pointer; background: var(--surface-2); border: 1.5px solid var(--line); }
+    .plan.on { background: #241F0A; border-color: var(--accent); }
+    .plan b.amt { font-size: 18px; }
+    .venmo { background: var(--bg); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .note-warn { font-size: 13px; color: #FFE27A; }
+    .err { color: #FF9C8A; font-size: 14px; }
+    .center { text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="ss" id="app">
+    <header class="ss-head">
+      <img src="/images/goumo-logo.png" alt="GouMo">
+      <div class="ss-kick">Dreamers Dance Crew</div>
+      <h1 id="title">Crew Season</h1>
+      <div class="muted" id="subtitle"></div>
+    </header>
+    <div id="screen"><p class="muted center">Loading…</p></div>
+  </main>
+  <script src="/js/season.js?v=1"></script>
+</body>
+</html>
