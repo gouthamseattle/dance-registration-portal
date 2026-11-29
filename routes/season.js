@@ -153,39 +153,39 @@ module.exports = function mountSeason(app, deps) {
 
     // ---------- emails ----------
     function shell(title, inner) {
-        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>${esc(title)}</title></head>
+        return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(title)}</title></head>
 <body style="margin:0;padding:0;background:#f2f2f0;font-family:Arial,Helvetica,sans-serif;">
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f2f2f0;padding:20px 0;"><tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#0b0b0d;border-radius:14px;overflow:hidden;color:#f5f5f4;">
+<table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;color:#1a1a1a;">
 ${inner}
 </table></td></tr></table></body></html>`;
     }
-    const H2 = (t) => `<div style="font-family:Impact,'Arial Black',sans-serif;font-size:20px;letter-spacing:.3px;color:#f5f5f4;margin:0 0 10px;text-transform:uppercase;">${t}</div>`;
-    const ROW = (inner, pad = '0 32px 24px') => `<tr><td style="padding:${pad};font-size:15px;line-height:1.55;">${inner}</td></tr>`;
+    const H2 = (t) => `<div style="font-family:Impact,'Arial Black',sans-serif;font-size:20px;letter-spacing:.3px;color:#1a1a1a;margin:0 0 10px;text-transform:uppercase;">${t}</div>`;
+    const ROW = (inner, pad = '0 32px 24px') => `<tr><td style="padding:${pad};font-size:15px;line-height:1.55;color:#1a1a1a;">${inner}</td></tr>`;
 
     function announcement(season, name, link) {
         const c = season.config;
-        const events = c.events.map((e, i) => `<tr><td style="padding:8px 0;${i < c.events.length - 1 ? 'border-bottom:1px solid #2b2b32;' : ''}font-weight:bold;">${esc(e.name)}</td><td align="right" style="padding:8px 0;${i < c.events.length - 1 ? 'border-bottom:1px solid #2b2b32;' : ''}color:#a8a8b3;">${esc(dayLabel(e.date).replace(/^\w+, /, ''))}</td></tr>`).join('');
+        const events = c.events.map((e, i) => `<tr><td style="padding:8px 0;${i < c.events.length - 1 ? 'border-bottom:1px solid #e2e2de;' : ''}font-weight:bold;color:#1a1a1a;">${esc(e.name)}</td><td align="right" style="padding:8px 0;${i < c.events.length - 1 ? 'border-bottom:1px solid #e2e2de;' : ''}color:#555555;">${esc(dayLabel(e.date).replace(/^\w+, /, ''))}</td></tr>`).join('');
         const venues = c.practice_summary.map(p => {
             const v = c.venues[p.venue] || {};
-            return `<td width="50%" valign="top" style="padding:4px;"><div style="background:#151518;border-radius:12px;padding:14px;">
-<div style="font-weight:bold;">${esc(p.when)}</div><div style="color:#a8a8b3;font-size:13px;">${esc(p.time)}</div>
-<div style="margin-top:8px;font-size:13px;">${esc(v.name || '')}<br><span style="color:#a8a8b3;">${esc(v.address || '').replace(', Seattle', '<br>Seattle')}</span></div></div></td>`;
+            return `<td width="50%" valign="top" style="padding:4px;"><div style="background:#f4f4f2;border-radius:12px;padding:14px;color:#1a1a1a;">
+<div style="font-weight:bold;color:#1a1a1a;">${esc(p.when)}</div><div style="color:#555555;font-size:13px;">${esc(p.time)}</div>
+<div style="margin-top:8px;font-size:13px;color:#1a1a1a;">${esc(v.name || '')}<br><span style="color:#555555;">${esc(v.address || '').replace(', Seattle', '<br>Seattle')}</span></div></div></td>`;
         }).join('');
         const fees = c.months.map(m => `<b>${money(m.fee)}</b> ${esc(m.label)}`).join(' · ');
         const inner = `
-<tr><td style="padding:32px 32px 8px;text-align:center;">
+<tr><td style="padding:30px 32px 28px;text-align:center;background:#0b0b0d;">
   <div style="font-family:Impact,'Arial Black',sans-serif;color:#ffd60a;font-size:28px;text-transform:uppercase;letter-spacing:.5px;">GouMo</div>
-  <div style="font-family:Impact,'Arial Black',sans-serif;font-size:30px;line-height:1.15;margin:18px 0 6px;text-transform:uppercase;">Three stages. One crew.</div>
-  <div style="color:#a8a8b3;font-size:14px;">${esc(c.title)} · practices start ${esc(c.starts)}</div>
+  <div style="font-family:Impact,'Arial Black',sans-serif;font-size:30px;line-height:1.15;margin:18px 0 6px;text-transform:uppercase;color:#ffffff;">Three stages. One crew.</div>
+  <div style="color:#d4d4d8;font-size:14px;">${esc(c.title)} · practices start ${esc(c.starts)}</div>
 </td></tr>
-${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p><p style="margin:0;">We're heading into a big season and we'd love to have you with us. Here's everything in one short read.</p>`, '20px 32px 24px')}
+${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p><p style="margin:0;">We're heading into a big season and we'd love to have you with us. Here's everything in one short read.</p>`, '26px 32px 24px')}
 ${ROW(`${H2('Event Schedule')}<table width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:15px;">${events}</table>`)}
 ${ROW(`${H2('Where we practice')}<table width="100%" cellpadding="0" cellspacing="0" border="0"><tr>${venues}</tr></table>
-<p style="margin:10px 0 0;color:#a8a8b3;font-size:13px;">Pick the exact days and confirm your availability for those days. Remember, you cannot skip more than ${c.max_skips} practice sessions. If you have an emergency and have to miss one, reach out to Goutham.</p>`)}
-${ROW(`<div style="background:#241f0a;border-radius:12px;padding:16px;"><div style="font-weight:bold;color:#ffd60a;margin-bottom:6px;">Mandatory days</div>${c.mandatory_summary.map(t => `<div style="font-size:14px;">${esc(t)}</div>`).join('')}</div>`)}
+<p style="margin:10px 0 0;color:#555555;font-size:13px;">Pick the exact days and confirm your availability for those days. Remember, you cannot skip more than ${c.max_skips} practice sessions. If you have an emergency and have to miss one, reach out to Goutham.</p>`)}
+${ROW(`<div style="background:#fff4c2;border-radius:12px;padding:16px;"><div style="font-weight:bold;color:#6b5300;margin-bottom:6px;">Mandatory days</div>${c.mandatory_summary.map(t => `<div style="font-size:14px;color:#1a1a1a;">${esc(t)}</div>`).join('')}</div>`)}
 ${ROW(`${H2('Season fee')}<div>${fees}, however many practices you join. Pay it all at once or month by month.</div>
-<div style="color:#a8a8b3;font-size:13px;margin-top:6px;">Competition registration fees (if any) and payment for costumes will be announced in January. No refunds.</div>`)}
+<div style="color:#555555;font-size:13px;margin-top:6px;">Competition registration fees (if any) and payment for costumes will be announced in January. No refunds.</div>`)}
 ${ROW(`<a href="${esc(link)}" style="display:block;text-align:center;background:#ffd60a;color:#0b0b0d;text-decoration:none;font-weight:bold;font-size:16px;border-radius:12px;padding:16px;">Join the season</a>`)}
 ${ROW('<p style="margin:0;">See you on the floor,<br>Goutham &amp; Monica</p>', '0 32px 32px')}`;
         const subject = `You're invited: ${c.title}`;
@@ -218,8 +218,8 @@ Goutham & Monica`;
     function simpleEmail(subject, name, paras, button) {
         const body = paras.map(p => `<p style="margin:0 0 14px;">${p}</p>`).join('');
         const btn = button ? `<a href="${esc(button.url)}" style="display:block;text-align:center;background:#ffd60a;color:#0b0b0d;text-decoration:none;font-weight:bold;font-size:16px;border-radius:12px;padding:15px;margin-top:8px;">${esc(button.label)}</a>` : '';
-        const inner = `<tr><td style="padding:26px 32px 6px;text-align:center;font-family:Impact,'Arial Black',sans-serif;color:#ffd60a;font-size:26px;text-transform:uppercase;">GouMo</td></tr>
-${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p>${body}${btn}<p style="margin:18px 0 0;">Goutham &amp; Monica</p>`, '16px 32px 30px')}`;
+        const inner = `<tr><td style="padding:22px 32px;text-align:center;background:#0b0b0d;font-family:Impact,'Arial Black',sans-serif;color:#ffd60a;font-size:26px;text-transform:uppercase;">GouMo</td></tr>
+${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p>${body}${btn}<p style="margin:18px 0 0;">Goutham &amp; Monica</p>`, '24px 32px 30px')}`;
         const strip = (s) => String(s).replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
         const text = `Hi ${name || 'there'},\n\n${paras.map(strip).join('\n\n')}${button ? `\n\n${button.label}: ${button.url}` : ''}\n\nGoutham & Monica`;
         return { subject, html: shell(subject, inner), text };
