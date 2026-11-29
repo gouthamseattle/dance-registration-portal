@@ -25,6 +25,7 @@
   const isReq = (k) => !!(cfg().events.find((e) => e.key === k) || {}).required;
   const locked = (x) => !!x.mandatory && (isReq(x.mandatory) || !!st.events[x.mandatory]);
   const inSeason = (x) => !x.mandatory || locked(x);
+  const maxSkips = () => (Number.isInteger(st.maxSkips) ? st.maxSkips : cfg().max_skips);
   const total = () => cfg().months.reduce((s, m) => s + Number(m.fee), 0);
   const dueNow = () => (st.plan === 'full' ? total() : Number(cfg().months[0].fee));
 
@@ -46,7 +47,7 @@
       try { localStorage.setItem('goumo_email', st.email); } catch (_) { /* private mode */ }
       try {
         const r = await post('/api/season/check', { email: st.email });
-        if (r.status === 'ok') { st.name = r.first_name || ''; formScreen(); return; }
+        if (r.status === 'ok') { st.name = r.first_name || ''; st.maxSkips = Number.isInteger(r.max_skips) ? r.max_skips : cfg().max_skips; formScreen(); return; }
         if (r.status === 'registered') return doneScreen(true);
         if (r.status === 'not_found') return emailScreen("We couldn't find that email. Use the email you registered with GouMo, or reach out to Goutham.");
         if (r.status === 'not_crew') return emailScreen('This registration is for Dreamers Dance Crew members. If you think that\'s a mistake, reach out to Goutham.');
@@ -100,7 +101,7 @@
   const optional = () => cfg().dates.filter((x) => !x.mandatory).map((x) => x.date);
   const skippedNow = () => optional().filter((d) => !st.picked.includes(d));
   function pickText() {
-    const all = cfg().dates.filter(inSeason).length, max = cfg().max_skips;
+    const all = cfg().dates.filter(inSeason).length, max = maxSkips();
     const chosen = all - skippedNow().length, need = all - max;
     if (chosen >= need) return { ok: true, text: `${chosen} of ${all} practices picked ✓${chosen < all ? ` (missing ${all - chosen})` : ''}` };
     return { ok: false, text: `${chosen} of ${all} picked · pick at least ${need} (you can miss at most ${max})` };
@@ -128,7 +129,7 @@
       <section class="ss-card" aria-labelledby="h1e"><h2 id="h1e">1 · Events</h2>${eventsHtml()}</section>
       <section class="ss-card" aria-labelledby="h2e">
         <h2 id="h2e">2 · Practice days</h2>
-        <div><b>Tap the days you'll be there.</b> Mandatory days are already in. You can miss at most ${c.max_skips} practices.</div>
+        <div><b>Tap the days you'll be there.</b> Mandatory days are already in. You can miss at most ${maxSkips()} practices.</div>
         <div class="skipbox ${sk.ok ? 'good' : 'full'}" aria-live="polite">${esc(sk.text)}</div>
         <button type="button" class="btn btn-ghost" id="pickAll" style="align-self:flex-start">Pick all days</button>
         <div id="calWrap">${calendarHtml()}</div>
@@ -178,8 +179,8 @@
       }
       if (!sk.ok) {
         const all = cfg().dates.filter(inSeason).length, out = skippedNow().length;
-        return notice(`You can miss only ${c.max_skips} practices`,
-          `You've left out ${out} of ${all} practices. Tap the days you'll be there (or "Pick all days") so you miss ${c.max_skips} at most. Emergency? Reach out to Goutham.`, 'h2e');
+        return notice(`You can miss only ${maxSkips()} practices`,
+          `You've left out ${out} of ${all} practices. Tap the days you'll be there (or "Pick all days"). If you'll miss more than ${maxSkips()} practices, reach out to Goutham before registering.`, 'h2e');
       }
       st.confirming = true; rerender(); $('yesPaid').focus();
     };

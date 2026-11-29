@@ -199,6 +199,8 @@ PR as any change that adds a decision, a link or a to-do.
 - Dancers tap the days they'll be there (picked days turn yellow; mandatory days are already in, darker and locked)
   and can leave out at most 2 practices; Submit stays off until enough are picked (emergencies: reach out to Goutham).
   Changed from "start in, tap the days you can't make" after the owner found that confusing.
+  Submit always responds: a pop-up says what's missing ("If you'll miss more than 2 practices, reach out to Goutham").
+  **Exceptions:** Season Planner → Exceptions lets the owner allow one dancer to miss more (`config.exceptions`, student id → number).
   Mandatory: Feb 16, 18, 19, 20 for everyone; Feb 23, 25, 26 only for World of Dance dancers (times TBA).
   Sundays at Whim W'Him are optional. NDDL practice days come later (Admin → Crew Season → Edit practice dates;
   a new month, e.g. March, needs a code change).

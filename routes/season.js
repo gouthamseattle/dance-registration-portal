@@ -82,6 +82,11 @@ module.exports = function mountSeason(app, deps) {
         const skip = new Set(skipped || []);
         return cfg.dates.filter(x => (x.mandatory ? (isRequired(cfg, x.mandatory) || !!events[x.mandatory]) : !skip.has(x.date))).map(x => x.date);
     }
+    // Practices this dancer may miss: the season's limit, or an exception the owner set (Season Planner)
+    function allowedSkips(cfg, studentId) {
+        const x = (cfg.exceptions || {})[String(studentId)];
+        return Number.isInteger(x) ? x : cfg.max_skips;
+    }
     function isRequired(cfg, key) { return !!(cfg.events.find(e => e.key === key) || {}).required; }
     function cleanEvents(cfg, raw) {
         const out = {};
@@ -259,7 +264,7 @@ ${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p>${body}${btn}<
         const existing = await activeSignup(season.id, st.id);
         if (existing && existing.active) return res.json({ status: 'registered', first_name: st.first_name, plan: existing.plan });
         if (!tester && !(await seasonOpen(season))) return res.json({ status: 'closed', first_name: st.first_name });
-        res.json({ status: 'ok', first_name: st.first_name, last_name: st.last_name });
+        res.json({ status: 'ok', first_name: st.first_name, last_name: st.last_name, max_skips: allowedSkips(season.config, st.id) });
     }));
 
     app.post('/api/season/signup', asyncHandler(async (req, res) => {
@@ -280,7 +285,8 @@ ${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p>${body}${btn}<
         const skippable = new Set(cfg.dates.filter(x => !x.mandatory).map(x => x.date));
         const skipped = [...new Set(Array.isArray(rawSkipped) ? rawSkipped.map(String) : [])];
         if (skipped.some(x => !skippable.has(x))) return res.status(400).json({ error: "Mandatory days can't be skipped." });
-        if (skipped.length > cfg.max_skips) return res.status(400).json({ error: `You can skip at most ${cfg.max_skips} practices.` });
+        const maxSkips = allowedSkips(cfg, st.id);
+        if (skipped.length > maxSkips) return res.status(400).json({ error: `You can miss at most ${maxSkips} practices. If you'll miss more, reach out to Goutham.` });
 
         const existing = await activeSignup(season.id, st.id);
         if (existing && existing.active) return res.status(409).json({ error: "You're already registered for this season." });
@@ -356,8 +362,32 @@ ${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p>${body}${btn}<
         res.json({
             id: season.id, name: season.name, config: season.config, open: await seasonOpen(season),
             link: `${siteUrl(req)}/season`, announcement_sent_at: season.announcement_sent_at, announcement_count: season.announcement_count,
-            crew_count: crew.length, reminder_count: reminderCount, signups
+            crew_count: crew.length, reminder_count: reminderCount, signups,
+            crew: crew.map(c => ({ id: Number(c.id), name: [c.first_name, c.last_name].filter(Boolean).join(' ') })),
+            exceptions: Object.entries(season.config.exceptions || {}).map(([id, n]) => {
+                const c = crew.find(x => String(x.id) === id);
+                return { student_id: Number(id), name: c ? [c.first_name, c.last_name].filter(Boolean).join(' ') : `Student #${id}`, max_skips: n };
+            })
         });
+    }));
+
+    // Exception: let one dancer miss more practices than the season's limit (max_skips null/'' removes it)
+    app.put('/api/admin/season/exceptions', requireAuth, asyncHandler(async (req, res) => {
+        const season = await loadSeason();
+        if (!season) return res.status(404).json({ error: 'No crew season yet' });
+        const { student_id, max_skips } = req.body || {};
+        const st = await dbConfig.get('SELECT id FROM students WHERE id = $1', [student_id]);
+        if (!st) return res.status(404).json({ error: 'Student not found' });
+        const ex = season.config.exceptions || {};
+        if (max_skips === null || max_skips === '' || max_skips === undefined) delete ex[String(st.id)];
+        else {
+            const n = Number(max_skips);
+            if (!Number.isInteger(n) || n < 0 || n > season.config.dates.length) return res.status(400).json({ error: 'Enter how many practices they may miss' });
+            ex[String(st.id)] = n;
+        }
+        season.config.exceptions = ex;
+        await saveConfig(season);
+        res.json({ success: true, exceptions: ex });
     }));
 
     // Change a dancer's events or days (owner only)

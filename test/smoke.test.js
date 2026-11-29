@@ -1342,6 +1342,11 @@ test('crew season: register with events and skipped days, pay monthly or full, p
     const sign = (who, body) => api('POST', '/api/season/signup', { email: who.email, events: { nfz: true, wod: false, nddl: true }, skipped: [], plan: 'monthly', ...body });
     assert.equal((await sign(a, { events: { nfz: false } })).status, 400, 'No Flex Zone is required');
     assert.equal((await sign(a, { skipped: free.slice(0, 3) })).status, 400, 'at most 2 skips');
+    // Exception from the owner: this dancer may miss 3
+    assert.equal((await api('PUT', '/api/admin/season/exceptions', { student_id: b.id, max_skips: 3 })).status, 401);
+    assert.equal((await api('PUT', '/api/admin/season/exceptions', { student_id: b.id, max_skips: 3 }, { admin: true })).status, 200);
+    assert.equal((await api('POST', '/api/season/check', { email: b.email })).body.max_skips, 3);
+    assert.equal((await api('POST', '/api/season/check', { email: a.email })).body.max_skips, 2);
     assert.equal((await sign(a, { skipped: [must] })).status, 400, "mandatory days can't be skipped");
     assert.equal((await sign(outsider, {})).status, 403, 'crew members only');
     const ok = await sign(a, { skipped: [free[0]] });
@@ -1349,7 +1354,8 @@ test('crew season: register with events and skipped days, pay monthly or full, p
     assert.equal(ok.body.amount_due, 200);
     assert.equal((await sign(a, {})).status, 409, 'only once');
     assert.equal((await api('POST', '/api/season/check', { email: a.email })).body.status, 'registered');
-    const full = await sign(b, { events: { nfz: true, wod: true }, plan: 'full' });
+    const full = await sign(b, { events: { nfz: true, wod: true }, plan: 'full', skipped: free.slice(0, 3) });
+    assert.equal(full.status, 200, JSON.stringify(full.body));
     assert.equal(full.body.amount_due, 450);
 
     // Month classes are hidden from the class list and can't be registered directly
@@ -1367,7 +1373,8 @@ test('crew season: register with events and skipped days, pay monthly or full, p
     let sa = P.signups.find(s => s.student_id === a.id);
     let sb = P.signups.find(s => s.student_id === b.id);
     assert.equal(sa.attending.length, 22 - 3 - 1, 'no WoD days, one skip');
-    assert.equal(sb.attending.length, 22);
+    assert.equal(sb.attending.length, 22 - 3, 'exception: missed 3');
+    assert.equal(P.exceptions.find(x => x.student_id === b.id).max_skips, 3);
     assert.equal(P.reminder_count, 1);
     assert.equal(sa.payments['2027-01'].amount, 200);
     assert.equal(sa.payments['2027-02'].amount, 250);
