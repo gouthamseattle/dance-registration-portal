@@ -1360,6 +1360,8 @@ test('crew season: register with events and skipped days, pay monthly or full, p
     assert.ok(!list.some(c => Number(c.id) === Number(janId)), 'season classes not in the public list');
     const adminList = (await api('GET', '/api/courses?active_only=true&include_crew=true', null, { admin: true })).body;
     assert.ok(!adminList.some(c => Number(c.id) === Number(janId)), 'not in the student list even when signed in as admin');
+    const prof = (await api('POST', '/api/check-student-profile', { email: a.email })).body;
+    assert.ok(!(prof.eligible_courses || []).some(c => Number(c.id) === Number(janId)), 'not in the crew class list either');
     assert.equal((await api('POST', '/api/register', { email: a.email, first_name: 'X', course_id: janId, payment_amount: 30 })).status, 400);
 
     let sa = P.signups.find(s => s.student_id === a.id);

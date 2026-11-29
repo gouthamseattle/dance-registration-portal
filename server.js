@@ -1552,7 +1552,7 @@ app.post('/api/check-student-profile', asyncHandler(async (req, res) => {
             SELECT c.*, COUNT(DISTINCT r.id) as registration_count
             FROM courses c
             LEFT JOIN registrations r ON c.id = r.course_id AND r.payment_status = 'completed' AND ${NOT_TEST}
-            WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'}
+            WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'} AND c.season_id IS NULL
             AND c.required_student_type = 'any'
             GROUP BY c.id ORDER BY c.created_at DESC
         `;
@@ -1657,7 +1657,7 @@ app.post('/api/check-student-profile', asyncHandler(async (req, res) => {
         SELECT c.*, COUNT(DISTINCT r.id) as registration_count
         FROM courses c
         LEFT JOIN registrations r ON c.id = r.course_id AND r.payment_status = 'completed' AND ${NOT_TEST}
-        WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'}
+        WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'} AND c.season_id IS NULL
     `;
     
     const params = [];
@@ -1863,7 +1863,7 @@ app.post('/api/create-student-profile', asyncHandler(async (req, res) => {
         SELECT c.*, COUNT(DISTINCT r.id) as registration_count
         FROM courses c
         LEFT JOIN registrations r ON c.id = r.course_id AND r.payment_status = 'completed' AND ${NOT_TEST}
-        WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'} 
+        WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'} AND c.season_id IS NULL
         AND c.required_student_type = 'any'
         GROUP BY c.id ORDER BY c.created_at DESC
     `;
@@ -1970,7 +1970,7 @@ app.post('/api/update-student-profile', asyncHandler(async (req, res) => {
         SELECT c.*, COUNT(DISTINCT r.id) as registration_count
         FROM courses c
         LEFT JOIN registrations r ON c.id = r.course_id AND r.payment_status = 'completed' AND ${NOT_TEST}
-        WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'}
+        WHERE c.is_active = ${dbConfig.isProduction ? 'true' : '1'} AND c.season_id IS NULL
     `;
     if (updated.student_type === 'crew_member') {
         courseQuery += ' AND (c.required_student_type = \'any\' OR c.required_student_type = \'crew_member\')';

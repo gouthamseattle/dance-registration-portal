@@ -452,7 +452,7 @@ ${ROW(`<p style="margin:0 0 14px;">Hi ${esc(name || 'there')},</p>${body}${btn}<
         if (!crew.length) return res.status(400).json({ error: 'Pick at least one crew member' });
         let sent = 0; const failed = [];
         for (const c of crew) {
-            try { await mailer.sendCustomEmail(c.email, announcement(season, c.first_name, link)); sent++; }
+            try { await mailer.sendCustomEmail(c.email, announcement(season, c.first_name, `${link}?email=${encodeURIComponent(c.email)}`)); sent++; }
             catch (e) { failed.push({ email: c.email, error: e.message }); }
         }
         if (sent) await dbConfig.run('UPDATE crew_seasons SET announcement_sent_at = CURRENT_TIMESTAMP, announcement_count = $1 WHERE id = $2', [sent, season.id]);
