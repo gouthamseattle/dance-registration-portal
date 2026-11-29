@@ -135,7 +135,11 @@
         <div class="note-warn">Your spot is confirmed only after GouMo verifies your payment.</div>
       </section>
       ${st.error ? `<div class="err" role="alert">${esc(st.error)}</div>` : ''}
-      <button class="btn btn-primary btn-block" id="submitBtn" type="button" ${ready && !st.busy ? '' : 'disabled'}>${st.busy ? 'Saving…' : "I've sent the payment · Submit"}</button>
+      ${st.confirming ? `<div class="ss-card" role="alertdialog" aria-labelledby="cfq" style="border-color:var(--accent)">
+        <b id="cfq">Did you send ${money(dueNow())} on Venmo to @${esc(S.venmo_username)}?</b>
+        <button class="btn btn-primary btn-block" id="yesPaid" type="button" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Saving…' : "Yes, I've paid"}</button>
+        <button class="btn btn-outline btn-block" id="notYet" type="button">Not yet</button>
+      </div>` : `<button class="btn btn-primary btn-block" id="submitBtn" type="button" ${ready ? '' : 'disabled'}>I've sent the payment · Submit</button>`}
       <div class="muted small center">${!answered ? 'Answer Yes or No for each event first.' : !sk.ok ? `Pick at least ${cfg().dates.filter(inSeason).length - c.max_skips} practice days first.` : 'After you submit, only GouMo can change your days or events.'}</div>`;
 
     screen().querySelectorAll('[data-ev]').forEach((b) => b.onclick = () => {
@@ -153,7 +157,8 @@
     });
     $('pickAll').onclick = () => { st.picked = optional(); rerender(); };
     screen().querySelectorAll('[data-plan]').forEach((b) => b.onclick = () => { st.plan = b.dataset.plan; rerender(); });
-    $('submitBtn').onclick = submit;
+    if ($('submitBtn')) $('submitBtn').onclick = () => { st.confirming = true; rerender(); $('yesPaid').focus(); };
+    if ($('yesPaid')) { $('yesPaid').onclick = submit; $('notYet').onclick = () => { st.confirming = false; rerender(); }; }
   }
   // Re-draw but keep the scroll position (and the tapped day's info line)
   function rerender(focusDate) {
@@ -172,7 +177,6 @@
       : `https://venmo.com/${encodeURIComponent(S.venmo_username)}?txn=pay&amount=${amt}&note=${encodeURIComponent(note)}`;
   }
   async function submit() {
-    if (!window.confirm(`Did you send ${money(dueNow())} on Venmo to @${S.venmo_username}?`)) return;
     st.busy = true; st.error = ''; rerender();
     try {
       // Skips on days that are no longer part of the season (an event switched to No) don't count
@@ -180,7 +184,7 @@
       await post('/api/season/signup', { email: st.email, events: Object.assign({}, st.events, Object.fromEntries(cfg().events.filter((e) => e.required).map((e) => [e.key, true]))), skipped, plan: st.plan });
       doneScreen(false);
     } catch (err) {
-      st.busy = false; st.error = err.message; rerender();
+      st.busy = false; st.confirming = false; st.error = err.message; rerender();
     }
   }
 
