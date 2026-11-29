@@ -1,6 +1,7 @@
 /**
  * Crew season registration page (/season). Approved mockup: https://claude.ai/artifact/NX59eSJ9GzfKktWer14Tx3
- * 1) email → 2) events (Yes/No), practice calendar (tap the days you can't make, up to max_skips),
+ * 1) email → 2) events (Yes/No), practice calendar (tap the days you'll come; mandatory days are already in;
+ *    at most max_skips practices left out),
  * payment plan + Venmo → "I've sent the payment" saves it → 3) done.
  * The server checks everything again (routes/season.js).
  */
@@ -10,8 +11,9 @@
   const money = (n) => '$' + Number(n || 0).toLocaleString('en-US');
   const day = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, o || { weekday: 'short', month: 'short', day: 'numeric' }));
   const screen = () => $('screen');
+  const LOCK = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   let S = null;            // season from /api/season
-  const st = { email: '', name: '', events: {}, skipped: [], plan: 'full', busy: false, error: '' };
+  const st = { email: '', name: '', events: {}, picked: [], plan: 'full', busy: false, error: '' };
 
   async function post(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -74,11 +76,11 @@
         const iso = `${m.key}-${String(n).padStart(2, '0')}`;
         const x = byDate[iso];
         if (!x || !inSeason(x)) { cells += `<button type="button" class="none" disabled aria-label="${esc(day(iso))}, no practice">${n}</button>`; continue; }
-        const lock = locked(x), skip = !lock && st.skipped.includes(iso);
+        const lock = locked(x), on = !lock && st.picked.includes(iso);
         const v = (S.config.venues[x.venue] || {}).name;
-        const label = `${day(iso)}${x.time ? ', ' + x.time : ''}${v ? ', ' + v : ''}, ${lock ? 'mandatory' : skip ? "can't make it" : 'practice'}`;
+        const label = `${day(iso)}${x.time ? ', ' + x.time : ''}${v ? ', ' + v : ''}, ${lock ? 'mandatory' : on ? 'picked' : 'not picked'}`;
         const dot = x.venue === 'whim' ? 'dot ring' : x.venue ? 'dot' : 'dot no';
-        cells += `<button type="button" class="${lock ? 'must' : skip ? 'skip' : 'prac'}" data-d="${iso}" ${lock ? 'aria-disabled="true"' : `aria-pressed="${skip}"`} aria-label="${esc(label)}"><span>${n}</span><span class="${dot}"></span></button>`;
+        cells += `<button type="button" class="${lock ? 'must' : on ? 'pick' : 'prac'}" data-d="${iso}" ${lock ? 'aria-disabled="true"' : `aria-pressed="${on}"`} aria-label="${esc(label)}"><span>${n}</span>${lock ? LOCK : `<span class="${dot}"></span>`}</button>`;
       }
       return `<div class="mon">${esc(m.label)} ${y}</div><div class="cal">${cells}</div>`;
     }).join('');
@@ -86,30 +88,35 @@
   function keyHtml() {
     const v = cfg().venues;
     return `<div class="key">
-      <div class="key-row"><span><i class="sw" style="background:#26262D;border:1px solid #45454F"></i>Practice</span><span><i class="sw" style="background:var(--accent)"></i>Mandatory</span><span><i class="sw" style="background:#4A2A1E;border:1px dashed #FFB49A"></i>Can't make it</span></div>
+      <div class="key-row"><span><i class="sw" style="background:#26262D;border:1px solid #45454F"></i>Not picked</span><span><i class="sw" style="background:var(--accent)"></i>You'll be there</span><span><i class="sw" style="background:#B89A00"></i>Mandatory (locked)</span></div>
       <span><i class="dot" style="color:var(--text)"></i>${esc(v.tps.name)}, ${esc(v.tps.address)} · Tue/Thu 6:30–9:30pm, Fri 6:30–10:30pm</span>
       <span><i class="dot ring" style="color:var(--text)"></i>${esc(v.whim.name)}, ${esc(v.whim.address)} · Sundays 11am–1pm, Fri Feb 19 7–9pm</span>
       <span>Tap a day to see its time and place. Days without a dot: time and place to be announced.</span>
     </div>`;
   }
-  function skipText() {
-    const max = cfg().max_skips, n = st.skipped.length;
-    if (!n) return { full: false, text: `Skipping 0 of ${max} allowed · you're coming to every practice` };
-    const list = st.skipped.slice().sort().map((d) => day(d, { month: 'short', day: 'numeric' })).join(', ');
-    return { full: n >= max, text: `Skipping ${n} of ${max}: ${list}${n >= max ? ' · limit reached. Emergency? Reach out to Goutham.' : ''}` };
+  // Optional practice days in the season (mandatory ones are counted for them)
+  const optional = () => cfg().dates.filter((x) => !x.mandatory).map((x) => x.date);
+  const skippedNow = () => optional().filter((d) => !st.picked.includes(d));
+  function pickText() {
+    const all = cfg().dates.filter(inSeason).length, max = cfg().max_skips;
+    const chosen = all - skippedNow().length, need = all - max;
+    if (chosen >= need) return { ok: true, text: `${chosen} of ${all} practices picked ✓${chosen < all ? ` (missing ${all - chosen})` : ''}` };
+    return { ok: false, text: `${chosen} of ${all} picked · pick at least ${need} (you can miss at most ${max})` };
   }
   function formScreen() {
     const c = cfg();
-    const sk = skipText();
+    const sk = pickText();
     const answered = c.events.every((e) => e.required || typeof st.events[e.key] === 'boolean');
+    const ready = answered && sk.ok;
     const later = c.months.slice(1).map((m) => `${money(m.fee)} in ${m.label}`).join(', ');
     screen().innerHTML = `
       <div class="ss-card"><p style="margin:0">Hi ${esc(st.name || 'there')}! Three quick steps and you're in.</p></div>
       <section class="ss-card" aria-labelledby="h1e"><h2 id="h1e">1 · Events</h2>${eventsHtml()}</section>
       <section class="ss-card" aria-labelledby="h2e">
         <h2 id="h2e">2 · Practice days</h2>
-        <div>You're in for every practice. <b>Tap a day only if you can't make it</b>, up to ${c.max_skips} days.</div>
-        <div class="skipbox ${sk.full ? 'full' : ''}" aria-live="polite">${esc(sk.text)}</div>
+        <div><b>Tap the days you'll be there.</b> Mandatory days are already in. You can miss at most ${c.max_skips} practices.</div>
+        <div class="skipbox ${sk.ok ? 'good' : 'full'}" aria-live="polite">${esc(sk.text)}</div>
+        <button type="button" class="btn btn-ghost" id="pickAll" style="align-self:flex-start">Pick all days</button>
         <div id="calWrap">${calendarHtml()}</div>
         <div class="small muted" id="dayInfo" aria-live="polite"></div>
         ${keyHtml()}
@@ -128,8 +135,8 @@
         <div class="note-warn">Your spot is confirmed only after GouMo verifies your payment.</div>
       </section>
       ${st.error ? `<div class="err" role="alert">${esc(st.error)}</div>` : ''}
-      <button class="btn btn-primary btn-block" id="submitBtn" type="button" ${answered && !st.busy ? '' : 'disabled'}>${st.busy ? 'Saving…' : "I've sent the payment · Submit"}</button>
-      <div class="muted small center">${answered ? 'After you submit, only GouMo can change your days or events.' : 'Answer Yes or No for each event first.'}</div>`;
+      <button class="btn btn-primary btn-block" id="submitBtn" type="button" ${ready && !st.busy ? '' : 'disabled'}>${st.busy ? 'Saving…' : "I've sent the payment · Submit"}</button>
+      <div class="muted small center">${!answered ? 'Answer Yes or No for each event first.' : !sk.ok ? `Pick at least ${cfg().dates.filter(inSeason).length - c.max_skips} practice days first.` : 'After you submit, only GouMo can change your days or events.'}</div>`;
 
     screen().querySelectorAll('[data-ev]').forEach((b) => b.onclick = () => {
       st.events[b.dataset.ev] = b.dataset.v === '1';
@@ -140,12 +147,11 @@
       const v = (cfg().venues[x.venue] || {});
       $('dayInfo').textContent = `${day(iso)} · ${x.time || 'Time TBA'} · ${v.name || 'Place TBA'}${locked(x) ? ' · mandatory' : ''}`;
       if (locked(x)) return;
-      const i = st.skipped.indexOf(iso);
-      if (i >= 0) st.skipped.splice(i, 1);
-      else if (st.skipped.length < cfg().max_skips) st.skipped.push(iso);
-      else return;
+      const i = st.picked.indexOf(iso);
+      if (i >= 0) st.picked.splice(i, 1); else st.picked.push(iso);
       rerender(iso);
     });
+    $('pickAll').onclick = () => { st.picked = optional(); rerender(); };
     screen().querySelectorAll('[data-plan]').forEach((b) => b.onclick = () => { st.plan = b.dataset.plan; rerender(); });
     $('submitBtn').onclick = submit;
   }
@@ -170,7 +176,7 @@
     st.busy = true; st.error = ''; rerender();
     try {
       // Skips on days that are no longer part of the season (an event switched to No) don't count
-      const skipped = st.skipped.filter((d) => { const x = cfg().dates.find((y) => y.date === d); return x && !x.mandatory; });
+      const skipped = skippedNow();
       await post('/api/season/signup', { email: st.email, events: Object.assign({}, st.events, Object.fromEntries(cfg().events.filter((e) => e.required).map((e) => [e.key, true]))), skipped, plan: st.plan });
       doneScreen(false);
     } catch (err) {

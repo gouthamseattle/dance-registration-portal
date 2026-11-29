@@ -33,14 +33,15 @@
     .req { cursor: default; display: inline-flex; align-items: center; }
     .skipbox { font-size: 13px; border-radius: var(--radius-sm); padding: 9px 12px; background: var(--surface-2); color: var(--muted); }
     .skipbox.full { background: #3A3010; color: #FFE27A; }
+    .skipbox.good { background: #12392C; color: #7FF0C4; }
     .mon { font-size: 12px; letter-spacing: 1.5px; color: var(--accent); margin-top: 6px; text-transform: uppercase; font-weight: 700; }
     .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
     .cal .dow { text-align: center; font-size: 11px; color: var(--faint); }
     .cal button { min-height: 46px; border-radius: var(--radius-sm); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 14px var(--font-body); padding: 0; }
     .cal .none { background: none; border: 0; color: #4A4A55; font-weight: 400; font-size: 13px; }
     .cal .prac { background: #26262D; color: var(--text); border: 1px solid #45454F; cursor: pointer; }
-    .cal .must { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); cursor: default; }
-    .cal .skip { background: #4A2A1E; color: #FFB49A; border: 1px dashed #FFB49A; text-decoration: line-through; cursor: pointer; }
+    .cal .pick { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent); cursor: pointer; }
+    .cal .must { background: #B89A00; color: var(--on-accent); border: 1px solid #B89A00; cursor: default; }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-sizing: border-box; }
     .dot.ring { background: none; border: 1.5px solid currentColor; }
     .dot.no { visibility: hidden; }
@@ -67,6 +68,6 @@
     </header>
     <div id="screen"><p class="muted center">Loading…</p></div>
   </main>
-  <script src="/js/season.js?v=1"></script>
+  <script src="/js/season.js?v=2"></script>
 </body>
 </html>
