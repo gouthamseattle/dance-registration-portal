@@ -194,7 +194,9 @@ PR as any change that adds a decision, a link or a to-do.
 - Mockup (approved): https://claude.ai/artifact/NX59eSJ9GzfKktWer14Tx3 (registration page, announcement email, Season Planner).
 - Registration link: `/season` (sent in the announcement email). Events: No Flex Zone Feb 20 (required: can't submit
   without it), World of Dance Feb 28, NDDL Regional Mar 6 (Yes/No only, no Maybe). 22 practices Jan 5 – Feb 26.
-- Dancers start "in" for every practice and tap at most 2 days they can't make (emergencies: reach out to Goutham).
+- Dancers tap the days they'll be there (picked days turn yellow; mandatory days are already in, darker and locked)
+  and can leave out at most 2 practices; Submit stays off until enough are picked (emergencies: reach out to Goutham).
+  Changed from "start in, tap the days you can't make" after the owner found that confusing.
   Mandatory: Feb 16, 18, 19, 20 for everyone; Feb 23, 25, 26 only for World of Dance dancers (times TBA).
   Sundays at Whim W'Him are optional. NDDL practice days come later (Admin → Crew Season → Edit practice dates;
   a new month, e.g. March, needs a code change).
