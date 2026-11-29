@@ -192,7 +192,8 @@ PR as any change that adds a decision, a link or a to-do.
 ## Crew Season 2027 (Nov 2026)
 
 - Mockup (approved): https://claude.ai/artifact/NX59eSJ9GzfKktWer14Tx3 (registration page, announcement email, Season Planner).
-- Registration link: `/season` (sent in the announcement email). Events: No Flex Zone Feb 20 (required: can't submit
+- Registration link: `/season`. The announcement email gives each dancer `/season?email=<their email>`, which skips the
+  email step (the /crew card does the same). Events: No Flex Zone Feb 20 (required: can't submit
   without it), World of Dance Feb 28, NDDL Regional Mar 6 (Yes/No only, no Maybe). 22 practices Jan 5 – Feb 26.
 - Dancers tap the days they'll be there (picked days turn yellow; mandatory days are already in, darker and locked)
   and can leave out at most 2 practices; Submit stays off until enough are picked (emergencies: reach out to Goutham).

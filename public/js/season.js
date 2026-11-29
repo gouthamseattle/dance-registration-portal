@@ -38,9 +38,11 @@
         ${msg ? `<div class="err">${msg}</div>` : ''}
         <button class="btn btn-primary btn-block" type="submit">Continue</button>
       </form>`;
-    $('emailForm').onsubmit = async (e) => {
-      e.preventDefault();
-      st.email = $('em').value.trim();
+    $('emailForm').onsubmit = (e) => { e.preventDefault(); checkEmail($('em').value.trim()); };
+  }
+  async function checkEmail(email) {
+    {
+      st.email = email;
       try { localStorage.setItem('goumo_email', st.email); } catch (_) { /* private mode */ }
       try {
         const r = await post('/api/season/check', { email: st.email });
@@ -50,7 +52,7 @@
         if (r.status === 'not_crew') return emailScreen('This registration is for Dreamers Dance Crew members. If you think that\'s a mistake, reach out to Goutham.');
         if (r.status === 'closed') return emailScreen('Registration for this season is closed. Reach out to Goutham.');
       } catch (err) { emailScreen(esc(err.message)); }
-    };
+    }
   }
 
   // ---------- 2) the form ----------
@@ -216,7 +218,8 @@
     document.title = `${cfg().title} · GouMo`;
     const q = new URLSearchParams(location.search).get('email');
     try { st.email = q || localStorage.getItem('goumo_email') || ''; } catch (_) { st.email = q || ''; }
-    emailScreen();
+    // Link with ?email= (from the email or the /crew card): skip the email step
+    if (q) checkEmail(q.trim()); else emailScreen();
   }
   init();
 })();
