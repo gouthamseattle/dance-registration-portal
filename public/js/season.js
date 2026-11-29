@@ -239,7 +239,7 @@
     }
     $('title').textContent = cfg().title;
     $('subtitle').textContent = `Starts ${cfg().starts} · ${cfg().dates.length} practices · ${cfg().events.length} events`;
-    document.title = `${cfg().title} · GouMo`;
+    document.title = `${cfg().title} · Dreamers Dance Crew`;
     const q = new URLSearchParams(location.search).get('email');
     try { st.email = q || localStorage.getItem('goumo_email') || ''; } catch (_) { st.email = q || ''; }
     // Link with ?email= (from the email or the /crew card): skip the email step
